@@ -1,0 +1,10 @@
+package github.com/sjqtentacles/sml-canvas2d
+
+require {
+  github.com/sjqtentacles/sml-color
+  github.com/sjqtentacles/sml-inflate
+  github.com/sjqtentacles/sml-image
+  github.com/sjqtentacles/sml-raster
+  github.com/sjqtentacles/sml-pretty
+  github.com/sjqtentacles/sml-svg
+}

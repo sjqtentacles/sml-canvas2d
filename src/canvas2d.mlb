@@ -1,0 +1,11 @@
+(* sml-canvas2d: public library basis. Vendored deps are pulled in via the
+ * sml-raster chain (Color/Inflate/Image/Raster) and the sml-svg chain
+ * (Pretty/Svg); each underlying source is loaded exactly once. *)
+
+$(SML_LIB)/basis/basis.mlb
+
+../lib/github.com/sjqtentacles/sml-raster/sources.mlb
+../lib/github.com/sjqtentacles/sml-svg/svg.mlb
+
+canvas2d.sig
+canvas2d.sml
