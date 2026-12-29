@@ -116,6 +116,13 @@ struct
                  checkIntList ("width " ^ fmtReal w) (rows, rowsAt8 [stroke (w, across)]))
                  [ (0.0, [8]), (1.0, [8]), (2.0, [7, 8]), (3.0, [7, 8, 9])
                  , (4.0, [6, 7, 8, 9]), (5.0, [6, 7, 8, 9, 10]) ]
+      val () = checkIntList "width 2.5 under a rotation and its inverse"
+                 ([7, 8, 9],
+                  rowsAt8 [ Transform (rotate 1.85), Transform (rotate ~1.85)
+                          , stroke (2.5, [MoveTo (2.0, 8.1), LineTo (14.0, 8.1)]) ])
+      val () = check "a lone point strokes nothing, closed or not"
+                 (img [ stroke (5.0, [MoveTo (5.0, 5.0)])
+                      , stroke (5.0, [MoveTo (5.0, 5.0), Close]) ] = blank ())
       val () = checkIntList "width follows the transform"
                  ([6, 7, 8, 9],
                   rowsAt8 [ Transform (scale (4.0, 4.0))
@@ -137,6 +144,15 @@ struct
                  (try [ stroke (2.0, [MoveTo (~1E12, 8.0), LineTo (1E12, 8.0)])
                       , stroke (1.0, [MoveTo (1E10, 3.0), LineTo (1E12, 3.0)]) ]
                   = SOME (img [ FillRect ({ x = 0.0, y = 7.0, w = 20.0, h = 2.0 }, red) ]))
+      val () = List.app (fn m =>
+                 check ("Strokes from -1E" ^ Int.toString m ^ " to 1E" ^ Int.toString m)
+                   (let val far = Math.pow (10.0, real m)
+                    in try [ stroke (1.0, [MoveTo (~far, 8.0), LineTo (far, 8.0)])
+                           , stroke (1.0, [MoveTo (3.0, far / 3.0), LineTo (3.0, ~far)]) ]
+                    end
+                    = SOME (img [ FillRect ({ x = 0.0, y = 8.0, w = 20.0, h = 1.0 }, red)
+                                , FillRect ({ x = 3.0, y = 0.0, w = 1.0, h = 20.0 }, red) ])))
+                 [6, 15, 20, 200]
       val () = check "FillRect past 2^31"
                  (try [ FillRect ({ x = ~1E12, y = 5.0, w = 2E12, h = 4.0 }, red) ]
                   = SOME (img [ FillRect ({ x = 0.0, y = 5.0, w = 20.0, h = 4.0 }, red) ]))

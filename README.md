@@ -149,7 +149,7 @@ examples/
   demo.sml       one scene -> assets/logo.png + assets/logo.svg
 test/
   harness.sml    shared assertion harness
-  test.sml       raster/transform/svg + pixel-determinism checksums (55 checks)
+  test.sml       raster/transform/svg + pixel-determinism checksums (61 checks)
   entry.sml / main.sml
 tools/polybuild  Poly/ML build wrapper
 ```
@@ -159,7 +159,7 @@ variant (it vendors the image/raster codec stack).
 
 ## Tests
 
-55 deterministic checks: empty scene equals a raster blank; `FillRect` is
+61 deterministic checks: empty scene equals a raster blank; `FillRect` is
 byte-exact against the raw `sml-raster` primitive; `Fill` is checked pixel by
 pixel against a point-in-polygon test; sub-paths, stroke widths and coordinates
 far off the image; bezier

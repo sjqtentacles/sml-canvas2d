@@ -331,34 +331,38 @@ struct
   fun fillPathRaster img (xf : xform) clip path col8 =
     fillPolys img clip (List.map #pts (flatten xf path)) col8
 
-  (* The part of a segment within the box, or NONE (Liang-Barsky). *)
-  fun clipSegment (lx, ly, hx, hy) ((x0, y0), (x1, y1)) =
+  (* The part of a segment within the box, or NONE. It is cut along one axis,
+     then the other. A cut end lies exactly on the box edge and is measured from
+     the nearer end point, so a level or upright line stays in place however
+     long it is. *)
+  fun clipSegment (lx, ly, hx, hy) (p, q) =
     let
-      val dx = x1 - x0 and dy = y1 - y0
-      (* keep the t in [t0, t1] with p * t <= q *)
-      fun cut (_, _, NONE) = NONE
-        | cut (p, q, SOME (t0, t1)) =
-            if Real.== (p, 0.0) then (if q < 0.0 then NONE else SOME (t0, t1))
-            else
-              let
-                val t = q / p
-                val (t0, t1) = if p < 0.0 then (maxR (t0, t), t1) else (t0, minR (t1, t))
-              in if t0 > t1 then NONE else SOME (t0, t1) end
-      val range =
-        cut (~dx, x0 - lx, cut (dx, hx - x0,
-          cut (~dy, y0 - ly, cut (dy, hy - y0, SOME (0.0, 1.0)))))
-      fun at t =
-        if t <= 0.0 then (x0, y0)
-        else if t >= 1.0 then (x1, y1)
-        else (x0 + t * dx, y0 + t * dy)
-    in Option.map (fn (t0, t1) => (at t0, at t1)) range end
+      (* keep the part whose first coordinate is in lo..hi *)
+      fun cut (lo, hi) (a as (a0, a1), b as (b0, b1)) =
+        if maxR (a0, b0) < lo orelse minR (a0, b0) > hi then NONE
+        else
+          let
+            fun at c =
+              let val (n0, n1) = if Real.abs (c - a0) <= Real.abs (c - b0) then a else b
+              in (c, n1 + (c - n0) / (b0 - a0) * (b1 - a1)) end
+            fun fit (e as (c, _)) = if c < lo then at lo else if c > hi then at hi else e
+          in SOME (fit a, fit b) end
+      fun swap (x : real, y : real) = (y, x)
+    in
+      case cut (lx, hx) (p, q) of
+          NONE => NONE
+        | SOME (p, q) =>
+            Option.map (fn (p, q) => (swap p, swap q)) (cut (ly, hy) (swap p, swap q))
+    end
 
   fun strokePathRaster img (xf : xform) path col8 width =
     let
       val { width = iw, height = ih, ... } = img
       (* Bresenham lines stamped with a w x w square: from the pixel w div 2 up
          and left of the line to the one (w - 1) div 2 down and right. *)
-      val w = maxI (1, minI (134217728, iround (width * widthScale xf)))
+      (* 1E~9: a rotation scales by 1 only up to rounding, which must not turn
+         a width of 2.5 into 2 *)
+      val w = maxI (1, minI (134217728, iround (width * widthScale xf + 1E~9)))
       val lead = w div 2
       val trail = (w - 1) div 2
       (* Segments are cut to a box well outside the image, so that a line costs
@@ -396,7 +400,9 @@ struct
         | walk _ _ = ()
       fun subpath span ({ pts, closed } : subpath) =
         ( walk span pts
-        ; if closed andalso not (null pts) then seg span (List.last pts, hd pts) else () )
+        ; case pts of
+              first :: _ :: _ => if closed then seg span (List.last pts, first) else ()
+            | _ => () )                       (* a lone point draws no segment *)
     in
       paint img col8 (fn span => List.app (subpath span) (flatten xf path))
     end
