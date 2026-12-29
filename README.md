@@ -82,7 +82,7 @@ val svg = toSvg   { width = 100, height = 40 } scene                      (* SVG
 ```svg
 <svg xmlns="http://www.w3.org/2000/svg" width="240" height="160" viewBox="0 0 240 160">
   <rect x="20.0" y="24.0" width="80.0" height="52.0" fill="#3b82f6ff"/>
-  <path d="M 128.0 24.0 L 212.0 24.0 L 170.0 78.0 Z" fill="#22c55eff"/>
+  <path d="M 128.0 24.0 L 212.0 24.0 L 170.0 78.0 Z" fill="#22c55eff" fill-rule="evenodd"/>
   <path d="M 20.0 132.0 L 25.0 129.125 ... L 224.0 130.0" fill="none" stroke="#f59e0bff" stroke-width="3.0"/>
   <text x="26.0" y="38.0" font-family="monospace" font-size="21" fill="#f8fafcff">CANVAS2D</text>
 </svg>
@@ -102,6 +102,12 @@ val svg = toSvg   { width = 100, height = 40 } scene                      (* SVG
   honored exactly in `toSvg` (emitted as `#rrggbbaa`).
 - **Clip.** `Clip` is applied by `FillRect` and `Text` (cheap rect
   intersection); arbitrary path fills/strokes are clipped to the image bounds.
+- **Paths.** Each `MoveTo` starts a sub-path and `Close` ends it, returning to
+  its start. `Fill` closes every sub-path and is even-odd over all of them in
+  both backends; `toImage` paints the pixels whose centre is inside, so a filled
+  rectangle covers what `FillRect` does.
+- **Stroke width** is in user units: the current transform scales it, by the
+  square root of its determinant.
 - **Transforms** are baked into coordinates in both backends (not emitted as a
   separate SVG `transform` attribute), so the two outputs stay consistent.
 
@@ -143,7 +149,7 @@ examples/
   demo.sml       one scene -> assets/logo.png + assets/logo.svg
 test/
   harness.sml    shared assertion harness
-  test.sml       raster/transform/svg + pixel-determinism checksums (24 checks)
+  test.sml       raster/transform/svg + pixel-determinism checksums (55 checks)
   entry.sml / main.sml
 tools/polybuild  Poly/ML build wrapper
 ```
@@ -153,8 +159,10 @@ variant (it vendors the image/raster codec stack).
 
 ## Tests
 
-24 deterministic checks: empty scene equals a raster blank; `FillRect` and
-triangle `Fill` are byte-exact against the raw `sml-raster` primitives; bezier
+55 deterministic checks: empty scene equals a raster blank; `FillRect` is
+byte-exact against the raw `sml-raster` primitive; `Fill` is checked pixel by
+pixel against a point-in-polygon test; sub-paths, stroke widths and coordinates
+far off the image; bezier
 flattening is deterministic and fills correctly; `apply` for
 identity/translate/scale/rotate(π/2)/compose; the `Transform` command, the
 `Save`/`Restore` stack, and `Clip`; a golden SVG string with all coordinates
